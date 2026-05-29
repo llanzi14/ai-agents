@@ -1,0 +1,56 @@
+name: Investment Bot
+
+# Polls tracked investors for new buy/sell activity and posts alerts to Slack.
+on:
+  schedule:
+    # Every weekday at 13:00 UTC (~9am ET). Adjust as you like.
+    - cron: "0 13 * * 1-5"
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Print alerts instead of sending to Slack"
+        type: boolean
+        default: false
+
+# Avoid overlapping runs racing on shared state.
+concurrency:
+  group: investment-bot
+  cancel-in-progress: false
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      # Persist dedup/holdings state between runs. A fresh key is written each
+      # run; restore-keys falls back to the most recent prior cache.
+      - name: Restore state
+        uses: actions/cache@v4
+        with:
+          path: .state
+          key: investment-bot-state-${{ github.run_id }}
+          restore-keys: |
+            investment-bot-state-
+
+      - name: Run bot
+        env:
+          # Set ONE of these in repo Settings -> Secrets and variables -> Actions:
+          SLACK_BOT_TOKEN: ${{ secrets.SLACK_BOT_TOKEN }}
+          SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
+          # SEC requires a contact in the User-Agent.
+          SEC_USER_AGENT: ${{ secrets.SEC_USER_AGENT }}
+        run: |
+          python -m investment_bot.run --config config.yaml \
+            ${{ github.event.inputs.dry_run == 'true' && '--dry-run' || '' }}
+
+      - name: Run tests
+        if: always()
+        run: python -m pytest -q

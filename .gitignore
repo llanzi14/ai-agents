@@ -1,0 +1,12 @@
+# Local config & state
+config.local.yaml
+.state/
+*.tmp
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+.pytest_cache/
+*.egg-info/

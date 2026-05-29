@@ -1,0 +1,51 @@
+# Investment Bot — example configuration.
+# Copy to config.yaml and edit. Secrets (Slack tokens) come from environment
+# variables, NEVER from this file.
+
+sources:
+  # ---- Congress (House + Senate periodic transaction reports) -------------
+  congress:
+    enabled: true
+    # Public "stock watcher" datasets (override with a mirror if needed).
+    house_url: "https://house-stock-watcher-data.s3-us-west-2.amazonaws.com/data/all_transactions.json"
+    senate_url: "https://senate-stock-watcher-data.s3-us-west-2.amazonaws.com/aggregate/all_transactions.json"
+    # Names to track (substring match, case-insensitive). Empty list = everyone.
+    watch:
+      - "Pelosi"
+      - "Crenshaw"
+
+  # ---- SEC Form 4 (corporate insiders) -----------------------------------
+  # Track reporting owners by CIK. Find a CIK at https://www.sec.gov/cgi-bin/browse-edgar
+  form4:
+    enabled: true
+    watch:
+      - name: "Elon Musk"
+        cik: "0001494730"
+
+  # ---- SEC 13F-HR (institutional funds) ----------------------------------
+  # Track funds by CIK. Buy/sell is derived by diffing quarterly snapshots.
+  thirteenf:
+    enabled: true
+    watch:
+      - name: "Berkshire Hathaway (Warren Buffett)"
+        cik: "0001067983"
+      - name: "Scion Asset Management (Michael Burry)"
+        cik: "0001649339"
+
+filters:
+  min_amount_usd: 0          # drop trades known to be below this notional (0 = off)
+  actions: ["BUY", "SELL"]   # which directions to alert on
+  tickers: []                # only these tickers (empty = all)
+  lookback_days: 30          # ignore transactions older than this many days
+
+notify:
+  slack:
+    enabled: true
+    channel: "#investments"  # used only with SLACK_BOT_TOKEN
+
+settings:
+  # SEC requires a descriptive User-Agent WITH a contact email.
+  # Override per-deployment with the SEC_USER_AGENT env var.
+  sec_user_agent: "investment-bot you@example.com"
+  state_file: ".state/seen.json"
+  max_alerts_per_run: 50

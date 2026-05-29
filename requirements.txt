@@ -1,0 +1,6 @@
+# Runtime dependencies.
+PyYAML>=6.0      # config parsing
+requests>=2.28   # HTTP (optional; falls back to urllib if absent)
+
+# Dev/test only:
+# pytest>=7.0
